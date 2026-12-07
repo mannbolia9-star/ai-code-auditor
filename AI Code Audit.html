@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audit AI-generated code</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--fg:#14202e;--mut:#5b6b7d;--line:#d8dee6;--acc:#0b6e7f;--accbg:#e1f1f4;--hi:#b3261e;--hibg:#fbe6e4;--me:#8a5a00;--mebg:#fcefd0;--lo:#3d5a80;--lobg:#e4ebf4;--ok:#1f7a3f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#162230;--fg:#e6edf5;--mut:#92a3b6;--line:#2a3a4c;--acc:#5cc3d4;--accbg:#12323a;--hi:#ff8a80;--hibg:#3a1a1a;--me:#f2c261;--mebg:#3a2d10;--lo:#9db8dc;--lobg:#1d2c42;--ok:#6fd195;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1620;--card:#162230;--fg:#e6edf5;--mut:#92a3b6;--line:#2a3a4c;--acc:#5cc3d4;--accbg:#12323a;--hi:#ff8a80;--hibg:#3a1a1a;--me:#f2c261;--mebg:#3a2d10;--lo:#9db8dc;--lobg:#1d2c42;--ok:#6fd195;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 20px;max-width:64ch}
+.mono,textarea,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+textarea{width:100%;min-height:230px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:13px;line-height:1.5;resize:vertical}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px;align-items:center}
+button,select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.m b{font-size:28px;display:block;line-height:1.1}.m span{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;white-space:nowrap}
+.tabs button[aria-selected=true]{border-color:var(--acc);font-weight:600}
+.chips{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.chips button{padding:3px 11px;border-radius:99px;font-size:13px}.chips button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc)}
+.f{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--lo);border-radius:6px;padding:11px 14px;margin-bottom:10px}
+.f.high{border-left-color:var(--hi)}.f.med{border-left-color:var(--me)}
+.f h3{font-size:15px;margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--lobg);color:var(--lo)}
+.high .tag.s{background:var(--hibg);color:var(--hi)}.med .tag.s{background:var(--mebg);color:var(--me)}
+.f code{display:block;background:var(--bg);border-radius:4px;padding:5px 8px;margin:6px 0;font-size:12.5px;overflow-x:auto;white-space:pre}
+.f p{margin:3px 0;color:var(--mut)}.f p b{color:var(--fg);font-weight:600}
+.fn{display:flex;gap:12px;align-items:flex-start}.fn input{margin-top:5px;width:18px;height:18px;accent-color:var(--acc)}
+.fn ul{margin:6px 0 0;padding-left:18px;color:var(--mut)}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:6px}
+.note{background:var(--accbg);border-radius:6px;padding:10px 14px;margin-bottom:12px}
+.pr{min-height:320px}
+</style>
+</head>
+<body>
+<main>
+<h1>Audit AI-generated code</h1>
+<p class="sub">Paste a JavaScript, TypeScript or Python file. Everything runs in your browser: nothing is uploaded. It flags debt patterns, plausible-looking bugs and the parts you have not yet made your own.</p>
+<textarea id="src" spellcheck="false" aria-label="Code to audit" placeholder="Paste code here…"></textarea>
+<div class="bar">
+<select id="lang" aria-label="Language"><option value="auto">Detect language</option><option value="js">JavaScript / TypeScript</option><option value="py">Python</option></select>
+<button class="p" id="go">Audit code</button><button id="sample">Load sample</button>
+</div>
+<div id="out"><div class="empty">Paste code and select Audit code, or load the sample to see what it finds.</div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const W={high:15,med:7,low:2};
+let F=[],FN=[],L="js",SRC="",tab="find",flt="all";
+
+const SAMPLE=`const fs = require('fs');
+const _ = require('lodash');
+let cache = {};
+let hits = 0;
+
+async function loadUsers(ids) {
+  const out = [];
+  ids.forEach(async (id) => {
+    const res = await fetch('/api/users/' + id);
+    const data = JSON.parse(await res.text());
+    cache[id] = data;
+    out.push(data.profile.name);
+  });
+  return out.flatten();
+}
+
+function save_user(user_name, data) {
+  if (fs.exists('/tmp/' + user_name)) {
+    try { fs.writeFileSync('/tmp/' + user_name, JSON.stringify(data)); } catch (e) {}
+  }
+  const id = Math.random().toString(36).slice(2);
+  return parseInt(id);
+}
+
+function formatUser(u) {
+  // ... rest of implementation
+  return u.name.substr(0, 10);
+}
+
+function formatAdmin(u) {
+  return u.name.substr(0, 10);
+}
+`;
+
+/* ---------- rules: [regex, severity, category, title, why, fix, lang, skipIf(src,idx,match)] ---------- */
+const R=[
+["\\bnew Buffer\\(","high","Bug","Deprecated Buffer constructor","Removed from safe use in modern Node; can expose uninitialised memory.","Use Buffer.from() or Buffer.alloc().","js"],
+["\\bfs\\.exists\\(","med","Bug","fs.exists is deprecated and callback-only","Models still emit it; it returns a callback result, not a boolean.","Use fs.existsSync or fs.promises.access.","js"],
+["\\.substr\\(","low","Bug","String.substr is deprecated","Legacy API kept only for compatibility.","Use slice() or substring().","js"],
+["componentWill(?:Mount|ReceiveProps|Update)","med","Bug","Deprecated React lifecycle","Unsafe under concurrent rendering.","Use componentDidMount, getDerivedStateFromProps or hooks.","js"],
+["\\.forEach\\(\\s*async","high","Bug","Async callback inside forEach","forEach ignores returned promises, so the code after it runs before the work finishes and errors vanish.","Use for…of with await, or await Promise.all(items.map(async …)).","js"],
+["JSON\\.parse\\(","med","Bug","JSON.parse without error handling","Malformed input throws and crashes the caller.","Wrap in try/catch and validate the shape of the result.","js",(s,i)=>/try\s*\{/.test(s.slice(Math.max(0,i-200),i))],
+["\\bfetch\\(","med","Bug","fetch with no status check or timeout","fetch resolves on HTTP 500 and can hang forever.","Check response.ok and use AbortController with a timeout.","js",s=>/\.ok\b|AbortController/.test(s)],
+["catch\\s*(?:\\([^)]*\\))?\\s*\\{\\s*\\}","med","Bug","Empty catch block","Swallows failures silently, so bugs surface far from their cause.","Log, rethrow or handle the error explicitly.","js"],
+["\\bparseInt\\([^,)]*\\)","low","Bug","parseInt without radix","Edge-case behaviour differs on inputs like 0x1f or leading zeros.","Pass 10 as the second argument, or use Number().","js"],
+["Math\\.random\\(\\)\\.toString\\(36\\)","med","Bug","Math.random used for an identifier","Collisions are possible and values are predictable.","Use crypto.randomUUID().","js"],
+["\\beval\\(|document\\.write\\(","high","Bug","eval or document.write","Code-injection risk and blocks optimisation.","Replace with explicit parsing or DOM APIs.","js"],
+["\\.then\\(","med","Bug","Promise chain without rejection handling","An unhandled rejection can crash Node or fail silently.","Add .catch() or use async/await with try/catch.","js",s=>/\.catch\(|try\s*\{/.test(s)],
+["\\.(?:flatten|contains|toArray|isEmpty|forEachAsync|mapAsync|unique|distinct)\\(","med","Bug","Method that does not exist on standard JS types","Likely hallucinated from another language or library. It reads naturally but throws at runtime.","Check the docs; Array has flat(), includes(); use a Set for unique.","js"],
+["\\bPromise\\.(?:resolveAll|allResolved|series|waterfall)\\b|\\bObject\\.(?:deepClone|isEmpty|clone)\\(","high","Bug","Hallucinated static API","This function is not part of the language.","Use Promise.allSettled, structuredClone or Object.keys(o).length.","js"],
+["^(?:let|var)\\s+\\w+","med","Bug","Module-level mutable state in async code","Interleaved awaits can read and write it in unexpected order (race condition).","Scope state to the function or guard it with a queue or lock.","js",s=>!/\basync\b|\bawait\b/.test(s)],
+["def \\w+\\([^)]*=\\s*(?:\\[\\]|\\{\\}|set\\(\\))","high","Bug","Mutable default argument","The default is shared across every call.","Default to None and create the object inside.","py"],
+["^\\s*except\\s*:","high","Bug","Bare except","Also catches KeyboardInterrupt and SystemExit.","Catch specific exception types.","py"],
+["except[^\\n]*:\\s*\\n\\s*pass","med","Bug","Exception silently swallowed","Failures disappear with no log.","Log the exception or re-raise.","py"],
+["requests\\.(?:get|post|put|delete|patch)\\((?![^)]*timeout)","med","Bug","HTTP call with no timeout","requests waits forever by default.","Pass timeout=(connect, read).","py"],
+["datetime\\.utcnow\\(\\)","med","Bug","datetime.utcnow is deprecated (3.12)","Returns a naive datetime.","Use datetime.now(timezone.utc).","py"],
+["asyncio\\.get_event_loop\\(\\)","med","Bug","get_event_loop is deprecated","Behaviour changed across Python versions.","Use asyncio.run() or get_running_loop().","py"],
+["\\bopen\\((?![^)]*encoding)[^)]*\\)","low","Bug","open() without encoding","Default encoding depends on the platform.","Pass encoding=\"utf-8\" for text files.","py",(s,i,m)=>/['\"][rwax+]*b[rwax+]*['\"]/.test(m)],
+["[=!]=\\s*None","low","Bug","Comparing to None with ==","Overloaded __eq__ can give wrong answers.","Use is None / is not None.","py"],
+["yaml\\.load\\((?![^)]*Loader)|subprocess\\.[^\\n]*shell\\s*=\\s*True|\\beval\\(|\\bexec\\(","high","Bug","Unsafe execution or deserialisation","Arbitrary code execution on untrusted input.","Use yaml.safe_load, argument lists, or ast.literal_eval.","py"],
+["\\.has_key\\(|inspect\\.getargspec|collections\\.(?:Mapping|MutableMapping|Iterable|Callable)\\b|string\\.letters|time\\.clock\\(","high","Bug","Removed Python API","Raises AttributeError on current Python.","Use the modern replacement (in, getfullargspec, collections.abc).","py"],
+["\\bjson\\.(?:parse|stringify)\\(|\\bos\\.path\\.(?:exist|isdirectory)\\(|\\.push\\(","high","Bug","JavaScript-style call in Python","Hallucinated API borrowed from JavaScript.","Use json.loads/dumps, os.path.exists/isdir, list.append.","py"],
+["time\\.sleep\\(","med","Bug","Blocking sleep in async code","Freezes the event loop for everyone.","Use await asyncio.sleep().","py",(s,i)=>{const m=[...s.slice(0,i).matchAll(/^[ \t]*(async\s+)?def /gm)].pop();return !(m&&m[1])}],
+["^global ","med","Bug","Global state shared across threads","Unlocked writes race when threading is used.","Pass state explicitly or guard it with a Lock.","py",s=>!/import threading|ThreadPool/.test(s)||/Lock\(/.test(s)],
+["(?:\\/\\/|#)\\s*\\.\\.\\.|rest of (?:the )?(?:code|implementation)|existing code|your code here","high","Debt","Placeholder left by the model","A truncated answer was pasted in, so behaviour is missing.","Ask for the full function, then diff it against what you ran.","*"],
+["\\b(?:TODO|FIXME)\\b","low","Debt","Unresolved TODO","Generated TODOs rarely get an owner.","Resolve it or move it to your tracker.","*"]
+].map(r=>({re:new RegExp(r[0],"gm"),sev:r[1],cat:r[2],t:r[3],why:r[4],fix:r[5],lang:r[6],skip:r[7]}));
+
+const lnOf=(s,i)=>s.slice(0,i).split("\n").length;
+const add=(sev,cat,t,why,fix,line,end)=>F.push({sev,cat,t,why,fix,line,end:end||line});
+
+function funcs(lines){
+  const out=[],kw=/^(if|for|while|switch|catch|function|return|else|with)$/;
+  lines.forEach((ln,i)=>{
+    let name,params;
+    if(L==="py"){const m=ln.match(/^(\s*)(?:async\s+)?def\s+(\w+)\s*\(([^)]*)/);if(!m)return;
+      let e=i;for(let j=i+1;j<lines.length;j++){if(!lines[j].trim())continue;if(lines[j].match(/^\s*/)[0].length<=m[1].length)break;e=j}
+      out.push({name:m[2],params:m[3].trim(),start:i+1,end:e+1});return}
+    let m=ln.match(/^\s*(?:export\s+)?(?:async\s+)?function\s*\*?\s*(\w+)\s*\(([^)]*)/);
+    if(m){name=m[1];params=m[2]}
+    else if(m=ln.match(/^\s*(?:export\s+)?(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?(?:function\b[^(]*\(([^)]*)|\(([^)]*)\)\s*=>|(\w+)\s*=>)/)){name=m[1];params=m[2]||m[3]||m[4]||""}
+    else if((m=ln.match(/^\s*(?:async\s+)?(\w+)\s*\(([^)]*)\)\s*\{\s*$/))&&!kw.test(m[1])){name=m[1];params=m[2]}
+    else return;
+    let d=0,seen=false,e=i;
+    for(let j=i;j<lines.length;j++){for(const c of lines[j]){if(c==="{"){d++;seen=true}else if(c==="}")d--}
+      e=j;if(seen&&d<=0)break}
+    out.push({name,params:params.trim(),start:i+1,end:e+1});
+  });
+  return out;
+}
+
+function audit(){
+  SRC=$("#src").value;if(!SRC.trim())return;
+  const sel=$("#lang").value;
+  L=sel==="auto"?(/\bdef \w+\(|^from \w+ import|^import \w+\s*$/m.test(SRC)&&!/\b(function|const|let|=>)\b/.test(SRC)?"py":"js"):sel;
+  const lines=SRC.split("\n");F=[];
+  for(const r of R){if(r.lang!=="*"&&r.lang!==L)continue;
+    for(const m of SRC.matchAll(r.re)){if(r.skip&&r.skip(SRC,m.index,m[0]))continue;add(r.sev,r.cat,r.t,r.why,r.fix,lnOf(SRC,m.index))}}
+  FN=funcs(lines);
+  FN.forEach(f=>{f.len=f.end-f.start+1;f.body=lines.slice(f.start-1,f.end).join("\n");
+    if(f.len>80)add("high","Debt","Very long function: "+f.name+" ("+f.len+" lines)","Large generated blocks hide mixed responsibilities and are hard to review.","Split by responsibility and name each step.",f.start,f.end);
+    else if(f.len>40)add("med","Debt","Long function: "+f.name+" ("+f.len+" lines)","Long functions accumulate untested branches.","Extract the distinct steps into named helpers.",f.start,f.end)});
+  // duplicates
+  const m=[];lines.forEach((l,i)=>{const t=l.trim().replace(/\s+/g," ");if(t.length>12&&!/^(\/\/|#|\*|\/\*)/.test(t))m.push({n:i+1,t})});
+  const seen=new Map(),cov=new Set();
+  for(let i=0;i+4<=m.length;i++){if(cov.has(i))continue;const k=m.slice(i,i+4).map(x=>x.t).join("|");
+    if(seen.has(k)){const a=seen.get(k);let n=4;while(m[a+n]&&m[i+n]&&a+n<i&&m[a+n].t===m[i+n].t)n++;
+      for(let j=0;j<n;j++)cov.add(i+j);
+      add(n>=8?"med":"low","Debt","Duplicated logic","Lines "+m[i].n+"–"+m[i+n-1].n+" repeat lines "+m[a].n+"–"+m[a+n-1].n+". Pasted generations often copy instead of reuse.","Extract a shared function so a fix lands once.",m[i].n,m[i+n-1].n)}
+    else seen.set(k,i)}
+  // naming
+  const ids=[...SRC.matchAll(L==="py"?/def\s+(\w+)|^(\w+)\s*=/gm:/(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)].map(x=>x[1]||x[2]);
+  const cc=ids.filter(x=>/^[a-z]+(?:[A-Z][a-z0-9]+)+$/.test(x)).length,sc=ids.filter(x=>/^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(x)).length;
+  if(cc>=2&&sc>=2&&Math.min(cc,sc)/(cc+sc)>=.25)add("low","Debt","Mixed naming conventions",cc+" camelCase and "+sc+" snake_case names. Different prompts produced different styles.","Pick one convention and rename the minority.",1);
+  if(L==="js"&&/\.then\(/.test(SRC)&&/\bawait\b/.test(SRC))add("low","Debt","Mixed promise styles","Both .then() chains and await appear, which makes error flow inconsistent.","Standardise on async/await.",lnOf(SRC,SRC.search(/\.then\(/)));
+  // unused imports
+  const imp=[];
+  const pushN=(s,ln)=>s.split(",").forEach(p=>{p=p.trim().split(/\s+as\s+|:\s*/).pop().split(".")[0].trim();if(/^\w+$/.test(p))imp.push([p,ln])});
+  const rx=L==="py"?[/^import\s+([^\n#]+)/gm,/^from\s+[\w.]+\s+import\s+([^\n(#]+)/gm]:[/import\s+([\w$]+)?\s*,?\s*(?:\{([^}]*)\}|\*\s+as\s+(\w+))?\s*from/g,/(?:const|let|var)\s+(\w+|\{[^}]*\})\s*=\s*require\(/g];
+  rx.forEach(r=>{for(const x of SRC.matchAll(r))pushN(x.slice(1).filter(Boolean).join(",").replace(/[{}]/g,""),lnOf(SRC,x.index))});
+  imp.forEach(([n,ln])=>{if((SRC.match(new RegExp("\\b"+n+"\\b","g"))||[]).length===1)add("low","Debt","Unused import: "+n,"Generated code often imports more than it uses, which hints at an abandoned approach.","Delete it, and check whether the missing usage is a bug.",ln)});
+  if(imp.length>15)add("med","Debt","Many imports ("+imp.length+")","A wide dependency surface in one file suggests tangled responsibilities.","Split the module along its dependencies.",1);
+  // nesting
+  const unit=Math.min(...lines.filter(l=>/^\s+\S/.test(l)).map(l=>l.match(/^\s*/)[0].replace(/\t/g,"    ").length))||2;let nested=0;
+  lines.forEach((l,i)=>{if(l.trim()&&nested<3&&l.match(/^\s*/)[0].replace(/\t/g,"    ").length/unit>=5&&!/^\s*[})\]]/.test(l)){nested++;add("med","Debt","Deeply nested code","Five or more levels of nesting hide edge cases and are where subtle bugs live.","Use early returns or extract the inner block.",i+1)}});
+  F.forEach(f=>f.code=(lines[f.line-1]||"").trim().slice(0,160));
+  F.sort((a,b)=>W[b.sev]-W[a.sev]||a.line-b.line);
+  FN.forEach(f=>{f.risk=F.filter(x=>x.line>=f.start&&x.line<=f.end).length;f.key="aud:"+h(f.name+f.body);f.prompts=prompts(f)});
+  FN.sort((a,b)=>b.risk-a.risk||b.len-a.len);
+  tab="find";flt="all";render();
+}
+const h=s=>{let x=5381;for(const c of s)x=((x<<5)+x+c.charCodeAt(0))|0;return (x>>>0).toString(36)};
+const store={get:k=>{try{return localStorage.getItem(k)==="1"}catch(e){return false}},set:(k,v)=>{try{v?localStorage.setItem(k,"1"):localStorage.removeItem(k)}catch(e){}}};
+function prompts(f){
+  const p=["Without looking, state in one sentence what "+f.name+"("+f.params+") returns and what it changes."];
+  if(/await|async|Promise|thread|Lock/.test(f.body))p.push("Two calls overlap. Which state do they both touch, and what order breaks it?");
+  if(/fetch\(|requests\.|axios|http/.test(f.body))p.push("The network hangs or returns a 500. Where is that handled?");
+  if(/\bfor\b|\bwhile\b|\.map\(|\.forEach\(|\.reduce\(/.test(f.body))p.push("The collection is empty, has one item, or has a million. What happens in each case?");
+  if(/\.\w+\.\w+/.test(f.body))p.push("Which property chain throws if an intermediate value is null or missing?");
+  p.push("If you changed the return shape, which callers would break?");
+  return p.slice(0,3);
+}
+const score=c=>Math.max(0,100-F.filter(f=>f.cat===c).reduce((a,f)=>a+W[f.sev],0));
+const owned=()=>FN.filter(f=>store.get(f.key)).length;
+
+function render(){
+  const pct=FN.length?Math.round(owned()/FN.length*100):0;
+  let html='<div class="sum"><div class="m"><b>'+score("Bug")+'</b><span>Bug-risk health, out of 100</span></div><div class="m"><b>'+score("Debt")+'</b><span>Maintainability health, out of 100</span></div><div class="m"><b id="pct">'+pct+'%</b><span>Functions you can explain ('+owned()+' of '+FN.length+')</span></div></div>';
+  html+='<div class="tabs" role="tablist">'+[["find","Findings ("+F.length+")"],["und","Understand it"],["fix","Fix prompt"]].map(t=>'<button role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>';
+  if(tab==="find"){
+    html+='<div class="chips">'+[["all","All"],["Bug","Plausible bugs"],["Debt","Technical debt"]].map(c=>'<button aria-pressed="'+(flt===c[0])+'" data-flt="'+c[0]+'">'+c[1]+'</button>').join("")+'</div>';
+    const list=F.filter(f=>flt==="all"||f.cat===flt);
+    html+=list.length?list.map(f=>'<div class="f '+f.sev+'"><h3>'+esc(f.t)+' <span class="tag s">'+f.sev+'</span><span class="tag">'+(f.cat==="Bug"?"bug":"debt")+'</span><span class="tag">line '+f.line+(f.end>f.line?"–"+f.end:"")+'</span></h3><code>'+esc(f.code)+'</code><p><b>Why it matters:</b> '+esc(f.why)+'</p><p><b>Fix:</b> '+esc(f.fix)+'</p></div>').join(""):'<div class="empty">Nothing flagged in this category. Static checks are shallow, so still read the code.</div>';
+  }
+  if(tab==="und"){
+    html+='<div class="note">Debug before you run. Pick the riskiest function below, write down where you expect it to fail, then confirm. Tick a function only when you could explain it to a teammate with the code closed.</div>';
+    html+=FN.length?FN.map((f,i)=>'<div class="f fn"><input type="checkbox" id="c'+i+'" data-k="'+f.key+'" '+(store.get(f.key)?"checked":"")+' aria-label="I can explain '+esc(f.name)+'"><div><h3 class="mono">'+esc(f.name)+' <span class="tag">lines '+f.start+'–'+f.end+'</span>'+(f.risk?'<span class="tag s" style="background:var(--mebg);color:var(--me)">'+f.risk+' finding'+(f.risk>1?"s":"")+'</span>':"")+'</h3><ul>'+f.prompts.map(p=>"<li>"+esc(p)+"</li>").join("")+'</ul></div></div>').join(""):'<div class="empty">No functions detected to quiz you on.</div>';
+  }
+  if(tab==="fix"){
+    html+='<div class="note">Paste this back to your AI assistant. It limits the change to what was found and asks for an explanation you can check.</div><textarea class="pr" id="pr" readonly>'+esc(prompt_())+'</textarea><div class="bar"><button class="p" id="cp">Copy prompt</button></div>';
+  }
+  $("#out").innerHTML=html;
+}
+function prompt_(){
+  const top=F.slice(0,25).map(f=>"- ["+f.sev.toUpperCase()+"] line "+f.line+": "+f.t+". "+f.fix).join("\n")||"- No automated findings; review edge cases manually.";
+  return "Review the "+(L==="py"?"Python":"JavaScript/TypeScript")+" code I pasted and fix only these issues. Keep behaviour the same otherwise.\n\n"+top+"\n\nRules:\n1. Show a minimal diff per issue, not a full rewrite.\n2. For every API you use, confirm it exists in the version I run. If you are unsure, say so rather than guess.\n3. Add tests for: empty input, null or missing fields, timeouts, and two calls running at once.\n4. Remove duplicated logic by reusing one function.\n5. After the diff, explain each change in two sentences so I can restate it without reading the code.";
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.id==="go")audit();
+  else if(t.id==="sample"){$("#src").value=SAMPLE;audit()}
+  else if(t.dataset.tab){tab=t.dataset.tab;render()}
+  else if(t.dataset.flt){flt=t.dataset.flt;render()}
+  else if(t.id==="cp"){const a=$("#pr");a.select();try{navigator.clipboard.writeText(a.value)}catch(x){try{document.execCommand("copy")}catch(y){}}t.textContent="Copied"}
+});
+document.addEventListener("change",e=>{
+  const k=e.target.dataset&&e.target.dataset.k;if(!k)return;
+  store.set(k,e.target.checked);
+  const p=FN.length?Math.round(owned()/FN.length*100):0;
+  $("#pct").textContent=p+"%";$("#pct").nextElementSibling.textContent="Functions you can explain ("+owned()+" of "+FN.length+")";
+});
+</script>
+</body>
+</html>
